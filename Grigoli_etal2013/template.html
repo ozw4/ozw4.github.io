@@ -1,0 +1,466 @@
+<head>
+  <!-- ─── 基本メタデータ ──────────────────────────────── -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Automated Seismic Event Location by
+Travel-Time Stacking: An Application
+to Mining Induced Seismicity</title>
+  <meta name="description" content="Automated Seismic Event Location by
+Travel-Time Stacking: An Application
+to Mining Induced Seismicity">
+
+  <!-- ─── フォント（欧文：Inter／和文：Noto Serif JP） ───────── -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Serif+JP:wght@400;700&display=swap"
+    rel="stylesheet">
+
+  <!-- MathJax v3 -->
+  <script async
+          src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+          id="MathJax-script">
+  </script>
+  <!-- ─── スタイル ─────────────────────────────────── -->
+  <style>
+    :root {
+      --font-sans: 'Inter', sans-serif;
+      --font-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', '游明朝', serif;
+      --accent: #3273dc;
+      --bg:     #ffffff;
+      --fg:     #1c1c1e;
+      --fg-sub: #555;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --fg: #e5e5e7;
+        --fg-sub: #9a9aa0;
+      }
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-serif);
+      line-height: 1.7;        /* 読みやすい行間 */
+      -webkit-font-smoothing: antialiased;
+      text-align: left;        /* 全体を左揃え */
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      margin-top: 2rem;
+      margin-bottom: 0.8rem;
+      line-height: 1.3;
+      text-align: left;        /* 見出しも左揃え */
+    }
+    h1 { font-size: 2.2rem; }
+    h2 { font-size: 1.75rem; }
+    h3 { font-size: 1.45rem; }
+
+    /* ★ 段落と箇条書きの余白を少し詰める＆左揃え固定 */
+    p, li {
+      font-size: 1rem;
+      margin: 0 0 0.7rem;      /* 以前より小さめの余白 */
+      text-align: left;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover, a:focus {
+      text-decoration: underline;
+    }
+
+    code, pre {
+      font-family: 'SFMono-Regular', Consolas, 'Roboto Mono', monospace;
+      font-size: 0.95rem;
+      background: rgba(0,0,0,0.06);
+      border-radius: 4px;
+      padding: 0.15em 0.35em;
+    }
+    pre {
+      padding: 1em;
+      overflow-x: auto;
+    }
+
+    /* ★ 図は中央寄せ・画像も中央に */
+    figure {
+      margin: 1.5rem auto;     /* 上下の余白＋左右自動で中央配置 */
+      text-align: center;      /* キャプションも中央揃え */
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;          /* 画像本体を中央に */
+    }
+    figcaption {
+      font-size: 0.9rem;
+      color: var(--fg-sub);
+      margin-top: 0.4rem;
+    }
+
+    /* コンテナはそのまま中央レイアウト */
+    .container {
+      max-width: 100ch;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+<h1>Automated Seismic Event Location by
+Travel-Time Stacking: An Application
+to Mining Induced Seismicity</h1>
+
+<p>Francesco Grigoli, Simone Cesca, Maurizio Vassallo,
+and Torsten Dahm</p>
+<h2>INTRODUCTION</h2>
+<p>
+微小地震モニタリングの応用，例えば油田・地熱田の開発や鉱山操業に伴う誘発地震を解析する場合において，地震イベントの自動震源決定は，多数の地震イベントと低い信号対雑音比で特徴づけられる弱い信号を扱う必要があり，重要かつ困難な課題である。地震イベントの数が多いため，手作業による震源決定は時間を要するか，あるいは現実的でない。標準的な自動震源決定手法は，精度の高い自動ピッキング手続きと位相の同定を必要とする (Gharti et al., 2010)。これらの手法は一般に，実体波（通常は最初のP波およびS波の初動）の理論到達時刻と観測到達時刻との時間残差を反復的な逆解析アルゴリズムにより最小化する，Geiger (1910, 1912) アルゴリズムを改良したものである。過去二十年間に多数のピッキングアルゴリズムが開発されてきており，P波初動は高精度にピックできるようになってきたものの，後続の地震位相（S波初動を含む）の自動ピッキングはいまだに問題を抱えている。これらの手法の性能は，雑音の多いデータに対しては制限され，ピッキングや位相同定が困難になりうる。
+</p>
+<p>
+微小地震モニタリング応用への関心の高まりは，自動震源決定のための代替的手法の近年の発展を促してきた。これらの手法は，反射法地震探査で用いられるマイグレーション手法に類似しており，完全な波形を利用し，事前の位相同定を必要としない。いくつかの手法は，時間反転した地震記録を震源として用いる波動場の後方伝播に基づいており (McMechan, 1982; Gajewski and Tessmer, 2005)，最大エネルギーが集中する位置に地震源を配置する。これらの手法は計算負荷が高く，雑音の多いデータや非常に不均質なモデルではエネルギーの集中が曖昧になりうる (Gharti et al., 2010)。他の震源決定手法としては，異なる観測点で記録された選択された波群のコヒーレンスを利用するものがあり (e.g., Rubinstein and Beroza, 2007)，このアプローチは火山環境下の地震イベントの位置決定に成功している (Wassermann, 1997)。Ekstrom (2006) は，ローパスフィルタを施した地震記録および表面波の波形スタッキングを遠地地震の検出と震源決定に適用し，類似の手法は大地震の破壊伝播をマッピングするためにも用いられている (Krueger and Ohrnberger, 2005a,b; Kao and Shan, 2007; Maercklin et al., 2012)。
+</p>
+<p>
+最後に，地震波形の遅延および重ね合わせの概念に基づく手法もある。Kao and Shan (2004, 2007) は Source Scanning Algorithm (SSA) を開発した。震源位置は，異なる観測点で記録された正規化地震記録の絶対振幅をスタックすることで得られる輝度関数を用いて決定される。Baker et al. (2005) は類似の手法を開発したが，正規化トレースの代わりにP波初動時の包絡線をスタックしており，この手法は南カリフォルニアにおけるリアルタイム地震モニタリングに対して試験された。微小地震への応用として，Drew et al. (2005) は計算された到達時刻におけるP波およびS波の信号対雑音比の積をスタックして4次元空間のコアレスセンスマップを得た。イベントはコアレスセンス関数がある固定しきい値を超えたときに検出され，その後P波の偏波解析によって位置決定される。この手法は，鉛直アレイに設置された三成分ジオフォンで記録された微小地震の震源決定に適用された。Gharti et al. (2010) は，地震波形をレイ座標系へ回転し，包絡線を計算し，最終的にP波およびS波の到達時刻に沿ってスタックする手法を提案した。これらすべてのスタッキング手法は，位相ピッキングや位相同定を必要としないという重要な利点を有する。さらに，これらの手法は合成地震記録を計算することなく波形情報を利用する。本論文では，Kao and Shan (2004) により開発され，Liao et al. (2012) によって改良されたSSAの修正版を提示する。SSA手法は，本来は立ち上がりの緩やかな典型的なトレモルイベントを位置決定するよう設計されており，各観測点における予測到達時刻での絶対振幅を全観測点でスタックすることに基づいているのに対し，我々のアプローチは，P波とS波の両方を用いて，全観測点におけるShort Time Average to Long Time Average 比 (STA/LTA) トレースをスタックすることに基づいている。本手法の主な利点は，(1) 位相同定およびピッキングを必要としないこと，(2) 雑音の多いデータにも有効に適用できることである。STA/LTAトレースはこれまでも震源決定を目的として用いられており，例えば Withers et al. (1999) は地域スケールで地震イベントを位置決定する相関ベースの手法を提案している。我々の手法の性能を評価するため，まず複数の異なる合成データセットに適用する。次に実データへの適用について議論し，ドイツにおける石炭採掘によって誘発されたマグニチュード ML 0.5〜2.0 の391個の微小地震イベントの位置決定に成功する。本手法を検証するため，我々の震源決定結果を手作業による震源決定手続きから得られた結果と比較する。
+</p>
+<h2>METHODOLOGY</h2>
+<h3>Location Process</h3>
+
+<p>
+\(n\) 個の三成分地震観測点によって一つの地震イベントが記録されたと仮定する。このイベントを位置決定するために，まず全ての震源域を含む3次元直交座標空間を定義する。各候補震源位置 \((x,y,z)\) について，全ての \(n\) 観測点における最初のP波およびS波初動の理論到達時刻 \(\tau_i^p(x,y,z)\) と \(\tau_i^s(x,y,z)\) を計算する（ここで \(i\) は観測点インデックスである）。
+</p>
+
+<p>
+次に，\(\tau_{\min}\) および \(\tau_{\max}\) を次のように定義する。
+</p>
+
+<p>
+$$
+\tau_{\min}(x,y,z) = \min\{\tau_i^p(x,y,z)\}_{i=1}^{n}, \quad (1)
+$$
+</p>
+
+<p>
+$$
+\tau_{\max}(x,y,z) = \max\{\tau_i^s(x,y,z)\}_{i=1}^{n}, \quad (2)
+$$
+</p>
+
+<p>
+これらは各震源位置に対して，観測網における最小のP波到達時刻および最大のS波到達時刻を与える。前式を用いて，\(\theta_i^p(x,y,z,t)\) および \(\theta_i^s(x,y,z,t)\) を次のように導入する。
+</p>
+
+<p>
+$$
+\theta_i^p(x,y,z,t) = \tau_i^p(x,y,z) - \tau_{\min}(x,y,z) + t
+= \tau_i^p(x,y,z) + t_0(x,y,z,t), \quad (3)
+$$
+</p>
+
+<p>
+$$
+\theta_i^s(x,y,z,t) = \tau_i^s(x,y,z) - \tau_{\min}(x,y,z) + t
+= \tau_i^s(x,y,z) + t_0(x,y,z,t), \quad (4)
+$$
+</p>
+
+<p>
+ここで \(0 \le t \le t_M(x,y,z)\) であり，\(t_M(x,y,z)\) は次式で定義される。
+</p>
+
+<p>
+$$
+t_M(x,y,z) = t_{end} - [\tau_{\max}(x,y,z) - \tau_{\min}(x,y,z)]. \quad (5)
+$$
+</p>
+
+<p>
+\(\theta_i(x,y,z,t)\) は，観測点 \(i\) におけるP波およびS波初動の，到達時刻 \(\tau_{\min}(x,y,z)\) を基準として遅れ時間 \(t\) だけシフトした計算到達時刻である。\(t_{end}\) は観測された地震記録の終了時刻である。\(t_0(x,y,z,t)\) はイベントの発生時刻であり，\(t_0(x,y,z,t) = t - \tau_{\min}(x,y,z)\) で与えられる。
+</p>
+
+<p>
+まず，各三成分観測点で記録された波形から，水平エネルギー \(H(t) = n(t)^2 + e(t)^2\) と鉛直エネルギー \(V(t) = z(t)^2\) を計算する（ここで \(n(t)\)，\(e(t)\)，\(z(t)\) はそれぞれ北・東・鉛直成分に対応する地震記録である）。次に，これらのエネルギートレース \(H\) および \(V\) をそれぞれ特性関数として用い，逐次型STA/LTA (Withers et al., 1998) トレースを計算する。逐次型STA/LTAは，信号が存在しない場合に標準的なSTA/LTAよりもメモリ要求が小さく，かつより平滑である (Withers et al., 1998)。Withers et al. (1998) に従い，短時間窓に対する特性減衰係数は \(1/n_{short}\)，長時間窓に対しては \(1/n_{long}\) とする（\(n_{short}\) と \(n_{long}\) はそれぞれ短時間窓および長時間窓のサンプル数である)。各点 \((x,y,z)\) において，次の式を用いてコヒーレンス関数 \(C^p\) および \(C^s\) を評価する。
+</p>
+
+<p>
+$$
+C^p(x,y,z,t) =
+\int \sum_{i=1}^{n} W_i^{Z}(\tau)\,\delta[\tau - \theta_i^p(x,y,z,t)]\,d\tau, \quad (6)
+$$
+</p>
+
+<p>
+$$
+C^s(x,y,z,t) =
+\int \sum_{i=1}^{n} W_i^{H}(\tau)\,\delta[\tau - \theta_i^s(x,y,z,t)]\,d\tau, \quad (7)
+$$
+</p>
+
+<p>
+ここで \(W_i^{Z}\) は観測点 \(i\) に対応する鉛直エネルギーの正規化STA/LTAトレースであり，同様に \(W_i^{H}\) は観測点 \(i\) に対応する水平エネルギーの正規化STA/LTAトレースである。また \(\delta\) はディラックのデルタ関数である。より滑らかな結果を得るために（例えば速度構造が十分に分かっていない場合には），\(\delta\) を \(\theta_i^p(x,y,z,t)\) および \(\theta_i^s(x,y,z,t)\) を中心とする矩形関数または三角形関数で置き換えることができる。正規化は伝播効果（幾何学的拡散および内部減衰）を補正し，震源に近い観測点がスタッキングを支配してしまう状況を避けるために必要である。最終的にコヒーレンス関数 \(C(x,y,z,t)\) を次のように定義する。
+</p>
+
+<p>
+$$
+C(x,y,z,t) = \frac{\sqrt{C^p(x,y,z,t)\,C^s(x,y,z,t)}}{n}. \quad (8)
+$$
+</p>
+
+<p>
+上式から明らかなように，\(C(x,y,z,t)\) は理論的には0（コヒーレンスなし）から1（P波およびS波の初動に対して完全なコヒーレンス）の間に制限された関数である。地震イベントの震源位置座標 \((\hat{x},\hat{y},\hat{z})\) と発生時刻 \(\hat{t}_0\) は，コヒーレンス関数の最大値の位置に対応する。
+</p>
+
+<p>
+$$
+C(\hat{x},\hat{y},\hat{z},\hat{t}) = \max[\,C(x,y,z,t)\,]. \quad (9)
+$$
+</p>
+
+<p>
+$$
+\hat{t}_0 = \hat{t} - \tau_{\min}(\hat{x},\hat{y},\hat{z}). \quad (10)
+$$
+</p>
+
+<p>
+Figure 1 は，この震源決定アルゴリズムがどのように機能するかを示すフローダイアグラムである。
+</p>
+
+<figure>
+  <img src="figure_1.jpg" alt="Figure 1">
+  <figcaption>図1</figcaption>
+</figure>
+
+<h3>Uncertainty Estimation</h3>
+
+<p>
+不確かさは，(a) データ摂動と (b) ジャックナイフ法によって推定する。第1のアプローチでは，STA/LTA の短時間窓と長時間窓の長さを摂動させたうえで，位置決定手順を反復的に繰り返す。第2のアプローチでは，各反復ごとに異なる観測点に対応する全トレースを削除し，そのたびに位置決定手順を繰り返す。いずれの場合も，この手順を \(k\) 回繰り返すことで，各モデルパラメータ（すなわち震源位置）について \(k\) 個の推定値を得る。その後，各モデルパラメータについて，加重平均と加重標準偏差を用いて最良推定値とその不確かさを計算する。
+</p>
+
+<p>
+\(h\) 回目の反復に対応するコヒーレンス関数の最大値を，重み係数として用いる。
+</p>
+
+<p>
+$$
+q_h = C_h(\hat{x}_h,\hat{y}_h,\hat{z}_h,\hat{t}_{0h}), \quad (11)
+$$
+</p>
+
+<p>
+ここで \(C_h\)，\(q_h\)，および \((\hat{x}_h,\hat{y}_h,\hat{z}_h,\hat{t}_{0h})\) は，それぞれ \(h\) 番目の解に対応するコヒーレンス関数，重み係数，および震源推定値である。\(k\) 回の反復の後，正規化された重み係数は次式で計算できる。
+</p>
+
+<p>
+$$
+Q_h = \frac{q_h}{\sum_{m=1}^{k} q_m}. \quad (12)
+$$
+</p>
+
+<p>
+全ての \(k\) 個の解の加重平均が，震源座標の最良推定値となる。
+</p>
+
+<p>
+$$
+\bar{x}_i = \sum_{m=1}^{k} Q_m \hat{x}_{im}, \quad i = 1,2,3, \quad (13)
+$$
+</p>
+
+<p>
+ここで \(\hat{x}_{1m} = \hat{x}_m\)，\(\hat{x}_{2m} = \hat{y}_m\)，\(\hat{x}_{3m} = \hat{z}_m\)，\(\hat{x}_{4m} = \hat{t}_{0m}\) である。不確かさは，次式で定義される加重共分散行列 \(R\) を用いて評価できる。
+</p>
+
+<p>
+$$
+R_{ij} =
+\frac{\sum_{m=1}^{k} Q_m}
+{ \left( \sum_{m=1}^{k} Q_m \right)^2 - \sum_{m=1}^{k} Q_m^2 }
+\;
+\sum_{m=1}^{k} Q_m
+(\hat{x}_{im} - \bar{x}_i)
+(\hat{x}_{jm} - \bar{x}_j), \quad (14)
+$$
+</p>
+
+<p>
+ここで \(i = 1,2,3,4\) および \(j = 1,2,3,4\) である。
+</p>
+<h3>Synthetic Tests</h3>
+
+<p>
+本手法の性能を検証するため，まず既存の観測網ジオメトリ（Hammnet, Ruhr 地域, ドイツ; Bischoff et al., 2010）に類似した合成データセットに適用した。この観測網は15点の三成分地表観測点から構成されている。我々は，位置の異なる4つの合成イベントと，走向の異なる正断層型のメカニズム解（Fig. 2）を考慮した。これらは，モーメントテンソルインバージョン結果 (Sen et al., 2012) によれば，当該地域で最も一般的なメカニズム解に類似している。全てのイベントの深さは1000 mであり，手作業の震源決定で得られたように，採掘レベルよりわずかに浅い。全ての考慮した震源モデルについて，層状速度構造モデル（Fig. 2d）を用いて合成波形を計算した。合成波形はソフトウェア Qseis (Wang, 1999) を用い，サンプリング間隔0.01 sで生成した。両方の速度モデルに対する理論走時は，Podvin and Lecomte (1991) によって開発された有限差分コードを用いて計算した。
+</p>
+
+<figure>
+  <img src="figure_2.jpg" alt="Figure 2">
+  <figcaption>図2</figcaption>
+</figure>
+
+<p>
+最後に，速度波形の合成データに対して，最大波形振幅の10%，30%，および70%に相当する異なる雑音レベル（Fig. 3）で汚染を加えた。同じデータに対して計算したコヒーレンス行列は，全ての場合（雑音レベル70%の場合であっても）において，真の震源位置から1グリッド点以内に明瞭な最大値を示した (Fig. 4)。Figure 5 は，前図で扱った地震イベントについて，異なる時刻 \(t\) における \(C(\hat{x},\hat{y},\hat{z},t)\) の値を示しており，ここで \(\hat{x}\)，\(\hat{y}\)，\(\hat{z}\) は当該イベントの推定座標である。
+</p>
+
+<figure>
+  <img src="figure_3.jpg" alt="Figure 3">
+  <figcaption>図3</figcaption>
+</figure>
+
+<figure>
+  <img src="figure_4.jpg" alt="Figure 4">
+  <figcaption>図4</figcaption>
+</figure>
+
+<figure>
+  <img src="figure_5.jpg" alt="Figure 5">
+  <figcaption>図5</figcaption>
+</figure>
+
+<p>
+走査した震源領域は \(5 \times 5 \times 5\ \mathrm{km}^3\) の範囲を持ち，グリッド間隔は50 mである。全ての場合において，結果（この論文の電子付録に ⒺTable が利用可能であり，Fig. 2 も参照）は，極めて雑音の多いトレースに対しても本手法のロバスト性を確認した。不確かさは，ジャックナイフと，短時間窓および長時間窓の長さを（100回）摂動させることによって推定した。ここで短時間窓の長さは0.1–0.3 sの範囲でランダムに設定し，長時間窓の長さはその2倍とした。誤った速度モデルを用いた場合でも位置決定精度を評価するために，我々は均質速度モデルを用いて合成イベントの位置決定を行った。均質モデルは層状モデルの加重平均をとることで得た。震央座標に関する震源決定結果は真の位置と整合的であり（50 m以内），深さ推定についてはより大きな誤差（全てのイベントで真の位置より約200 m深い結果）と不確かさ（約150 m）を観測した。さらに本手法を検証するため，震源位置とメカニズム解をランダムに与えた200個の合成イベントの震源決定を行うことでテストを拡張した。合成波形には雑音を付加し，最大信号振幅の30%および70%に相当する2つの雑音レベルを考慮した。再び短時間窓の長さを0.1–0.3 sの範囲で選び，長時間窓の長さはその2倍とした。どちらの場合も結果は本手法のロバスト性を裏付けており，雑音レベル30%のデータに対しては約90%のイベントが真の位置から80 m以内，雑音レベル70%のデータに対しては150 m以内に位置決定された (Fig. 10b,c)。発生時刻に関しては，ほとんどのイベント（約90%）で，真の発生時刻に対する絶対時間シフトは，雑音レベル30%のデータでは0.035 s以内，雑音レベル70%のデータでは0.060 s以内であった。ⒺFigure S1（補足参照）は，本手法で得られた震源決定結果と真の震源位置との比較を示している。
+</p>
+
+<figure>
+  <img src="figure_10.jpg" alt="Figure 10">
+  <figcaption>図10</figcaption>
+</figure>
+
+<figure>
+  <img src="figure_S1.jpg" alt="Figure S1">
+  <figcaption>図S1</figcaption>
+</figure>
+<h2>APPLICATION TO REAL DATA</h2>
+
+<p>
+構造的には非活動的な Ruhr 地域における地震活動は，深部石炭採掘によって誘発されている。1983年以来，採掘誘発地震活動は Ruhr University Bochum によって継続的にモニタリングされてきた。単一パネルの長壁採掘によって Hamm 付近で誘発される地震活動を監視・解析するため，小規模観測網 HAMNET が2006年に展開された。この観測網は，地表に設置された9台の短周期観測点（Mark L-4C-3D, 1 Hz）と6台の広帯域観測点（5台の Guralp CMG, 60 s と1台の Trillium 40, 40 s）から構成され，約 \(3 \times 2\ \mathrm{km}^2\) の領域をカバーしている (Fig. 2a)。データのサンプリングレートは 200 Hz である。この観測体制と標準的な STA/LTA 検出アルゴリズムを用いることで，Bischoff et al. (2010) は 2006–2007 年の約13か月の期間にわたり 7000 を超えるイベントを同定した。
+</p>
+
+<p>
+震源決定は，一様半無限速度モデル \((V_P = 3880\ \mathrm{m/s})\) を仮定し，手作業でピックした P 波初動を用いた逆解析によって行われた。推定された ML マグニチュードは −2.0 から 2.0 の範囲にある。我々はここでは，ML 0.5 より大きい全てのイベントからなる 391 個のイベントで構成された，より小さなデータセットに注目する。Hamm 地域の地震活動の概要は Bischoff et al. (2010) によって与えられており，最大イベントのメカニズム解については Sen et al. (2012) で議論されている。Figure 6 は，いくつか選択した観測点で記録された波形（ML = 1.1，2006 年 10 月 4 日 13:50:30 GMT に発生）と，それらの STA/LTA トレース (Fig. 7) の例を示している。
+</p>
+
+<figure>
+  <img src="figure_6.jpg" alt="Figure 6">
+  <figcaption>図6</figcaption>
+</figure>
+
+<figure>
+  <img src="figure_7.jpg" alt="Figure 7">
+  <figcaption>図7</figcaption>
+</figure>
+
+<p>
+我々は切り出した速度波形に対して自動震源決定手法を適用する。トレースはイベントトリガの数秒前から開始し，全長は約16 sである。我々は選択した特性関数を P 波および S 波の到達時刻に沿ってスタッキングすることにより，391 個の地震イベントの震源決定を行った。結果の品質を示すため，P 波到達時刻のみを用いて得られたコヒーレンス行列と，P 波および S 波到達時刻の両方を用いて得られたコヒーレンス行列とを比較した。Figure 8 は，(a) P 波到達時刻のみを考慮し，一様速度モデルを用いて計算したコヒーレンス行列，（b）P 波および S 波到達時刻の両方を考慮し，一様速度モデルを用いて計算したコヒーレンス行列，（c）P 波到達時刻のみを考慮するが層状速度モデルを用いて計算したコヒーレンス行列，および (d) P 波および S 波到達時刻の両方を考慮し，この場合も層状速度モデルを用いて計算したコヒーレンス行列，の比較を示している。
+</p>
+
+<figure>
+  <img src="figure_8.jpg" alt="Figure 8">
+  <figcaption>図8</figcaption>
+</figure>
+
+<p>
+P 波到達時刻のみを用いて地震イベントを位置決定する場合，発生時刻と深さのトレードオフが結果の品質に大きな影響を与える (Fig. 8a,c)。Figure 8b および 8d を前述の結果と比較すると，震源決定性能がどのように向上するかが明瞭に分かる。また，我々は基準となる一様速度モデルを仮定して得られた震源位置と，改良した1次元速度モデルを仮定して得られた震源位置も比較した。層状モデルの採用は結果の品質を著しく改善し（これは全データセットの解析によっても確認される），仮想的な震源位置におけるコヒーレンス値は層状モデルの方が大きく，不確かさは小さい (Figs. 8a–d and 9d)。
+</p>
+
+<p>
+イベントの震源位置は，パネルから最大 500 m の距離まで，活動中の採掘領域内に集中している (Fig. 9)。さらに離れた場所に位置決定されるイベントは 3 つのみである。
+</p>
+
+<figure>
+  <img src="figure_9.jpg" alt="Figure 9">
+  <figcaption>図9</figcaption>
+</figure>
+
+<p>
+我々の結果と手作業による震源決定手続きから得られた結果との比較を Figure 10 に要約する。そこでは，手作業で得られた震源位置からある距離以内に位置決定されたイベント数の累積曲線を示している。なお，我々の解は P 波および S 波到達情報の両方を利用しているのに対し，参照解は P 波到達時刻のみに基づいて求められている。結果は両者の震源位置の間に全体として良好な一致があることを示しており，手作業で決定された震源から 200 m 以内に位置決定されるイベントが 90% 以上である (Fig. 10a)。自動震源決定による地震イベントの結果は，手作業で得られた震源位置よりも深さ方向により集中している。実データの結果 (Fig. 10a) を合成データの結果 (Fig. 10b,c) と比較すると，実データセットの震源位置／発生時刻の誤差は，雑音レベル 70% の合成結果に関連する誤差と同程度であることが分かる。約90%のイベントについて，我々は実データに対して 200 m および 0.06 s 以内の誤差を得ており，合成データ（雑音レベル 70%）に対しては 150 m および 0.06 s 以内の誤差であった。同様にこの場合も，不確かさはジャックナイフと，短時間窓および長時間窓の長さを25回摂動させることによって推定した。短時間窓の長さは 0.1–0.3 s の範囲でランダムに設定し，長時間窓の長さはその2倍である。約90%のイベントについて，震央座標の不確かさは約 50 m，深さの不確かさは約 100 m であった。
+</p>
+<h2>CONCLUSIONS</h2>
+
+<p>
+我々は，波形スタッキングに基づいて地震イベントを位置決定する手法を開発した。本手法は完全に自動であり，必要とされる制御パラメータは，短時間窓および長時間窓の長さに関する変動範囲というわずか二つだけである。これら二つのパラメータは，位置決定を行う予定の地震イベントに関連する記録波形の卓越周波数を考慮しながら，少数のイベントから成る小さなサブセットを対象とした試行錯誤的なアプローチに従って選択することができる（本研究で紹介した全ての応用例では，短時間窓の長さとして 0.1–0.3 s の範囲を用い，長時間窓はその2倍とした）。本手法は，10観測点以上から成る高密度な極近地震観測網で動作するよう設計されており，トリガイベントに対応する切り出し地震記録を入力データとして利用する。我々は本手法を合成データと実データの両方で成功裏にテストした。合成データから得られた結果は，雑音の多いトレースに対しても本手法が信頼できることを示している。実際の微小地震イベントの位置決定も成功し，結果は標準的な位相ピッキングに基づくものと整合的であった。ここで，我々の位置決定は P 波と S 波の両方の位相に基づいている一方で，手作業による震源決定は P 波初動時刻のみを用いて得られていることを読者に想起させておく。不確かさは解の品質と安定性に関する情報を与える（不確かさが大きいということは位置決定が不安定であり，各摂動に対して震源位置が大きく変動しうることを意味する）。しかしながら，不確かさが取りうる最小値は，採用したグリッド間隔によって制約される。本手法にはいくつかの利点がある。(1) 手法が完全に自動化されていること，(2) ピッキングを必要とせず位相の対応付けも不要であること，(3) ロバストであり低品質データに対しても良好な性能を示すこと，(4) 位置決定に P 波と S 波の到達を考慮するため，P 波到達のみを用いる手法と比較して分解能が向上すること，および (5) 合成地震記録の計算を必要とせずに波形情報の内容を活用できることである。一方で，他の全てのマイグレーションベースの手法と同様に，本手法は計算負荷が高く，位置決定処理には標準的な手法よりも多くの計算時間を要する。15 観測点で記録された（各トレースは 3000 サンプルから成る）地震イベント1つの位置決定処理（不確かさ評価を含まない）は，2.6 GHz の Intel Xeon CPU 上で約1分を要する。我々の手法は理論走時に沿った波形スタッキングに基づいているため，速度モデルが不正確であると位置決定性能に影響を及ぼしうる。我々の Python 製位置決定モジュール LOKI (LOcation of seismic events trough travetlime stacKIng) は，さまざまなデータ形式を読み込むために ObSpy ライブラリ (Beyreuther et al., 2010) を利用しており，オープンソースとして公開されている。また，プロジェクト MINE のウェブページ http://mine.zmaw.de（最終アクセス 2013 年 3 月）から自由に入手可能である。
+</p>
+<h2>References</h2>
+
+<p>
+Baker, T., R. Granat, and R. W. Clayton (2005). Real-time earthquake location using Kirchhoff reconstruction, Bull. Seismol. Soc. Am. 95, no. 2, 699–707.
+</p>
+<p>
+Beyreuther, M., R. Barsch, L. Krischer, T. Megies, Y. Behr, and J. Wassermann (2010). ObsPy: A Python toolbox for seismology, Seismol. Res. Lett. 81, no. 3, 530–533, doi: 10.1785/gssrl.81.3.530.
+</p>
+<p>
+Bischoff, M., A. Cete, R. Fritschen, and T. Meier (2010). Coal mining induced seismicity in the Ruhr area, Germany, Pure Appl. Geophys. 167, 63–75, doi: 10.1007/s00024-009-0001-8.
+</p>
+<p>
+Drew, J., D. Leslie, P. Armstrong, and G. Michaud (2005). Automated microseismic event detection and location by continuous spatial mapping, in Presented at the Annual Technical Conference and Exhibition, SPE, Paper 95513.
+</p>
+<p>
+Ekstrom, G. (2006). Global detection and location of seismic sources by using surface waves, Bull. Seismol. Soc. Am. 128, no. 4A, 1201–1212, doi: 10.1785/0120050175.
+</p>
+<p>
+Gajewski, D., and E. Tessmer (2005). Reverse modelling for seismic event characterization, Geophys. J. Int. 163, no. 1, 276–284, doi: 10.1111/j.1365-246X.2005.02732.x.
+</p>
+<p>
+Geiger, L. (1910). Herdbestimmung bei Erdbeben aud den Ankunftzeiten (in German), K. Gesse. U. Wiss. Goett. 4, 331–349.
+</p>
+<p>
+Geiger, L. (1912). Probability method for the determination of earthquake epicenters from the arrival time only, Bull. St. Louis Univ. 8, 60–71.
+</p>
+<p>
+Gharti, H. N., V. Oye, M. Roth, and D. Kuehn (2010). Automated microearthquake location using envelope stacking and robust global optimization, Geophysics 75, no. 4, MA27–MA46, doi: 10.1190/1.3432784.
+</p>
+<p>
+Kao, H., and S. J. Shan (2004). The Source-Scanning Algorithm: Mapping the distribution of seismic sources in time and space, Geophys. J. Int. 157, no. 2, 589–594, doi: 10.1111/j.1365-246X.2004.02276.x.
+</p>
+<p>
+Kao, H., and S. J. Shan (2007). Rapid identification of earthquake rupture plane using Source-Scanning Algorithm, Geophys. J. Int. 168, no. 3, 1011–1020, doi: 10.1111/j.1365-246X.2006.03271.x.
+</p>
+<p>
+Krueger, F., and M. Ohrnberger (2005a). Tracking the rupture of the Mw = 9.3 Sumatra earthquake over 1,150 km at teleseismic distance, Nature 435, 937–939.
+</p>
+<p>
+Krueger, F., and M. Ohrnberger (2005b). Spatio-temporal source characteristics of the 26 December 2004 Sumatra earthquake as imaged by teleseismic broadband arrays, Geophys. Res. Lett. 32, L24312, doi: 10.1029/2005GL023939.
+</p>
+<p>
+Liao, Y. C., H. Kao, A. Rosenberger, S. K. Hsu, and S. B. Huang (2012). Delineating complex spatiotemporal distribution of earthquake aftershocks: An improved Source-Scanning Algorithm, Geophys. J. Int. 189, no. 3, 1753–1770, doi: 10.1111/j.1365-246X.2012.05457.x.
+</p>
+<p>
+Maercklin, N., G. Festa, S. Colombelli, and A. Zollo (2012). Twin ruptures grew to build up the giant 2011 Tohoku, Japan, earthquake, Sci. Rep. 2, doi: 10.1038/srep00709.
+</p>
+<p>
+McMechan, G. A. (1982). Determination of source parameters by wavefield extrapolation, Geophys. J. Roy. Astron. Soc. 71, 613–628, doi: 10.1111/j.1365-246X.1982.tb02788.x.
+</p>
+<p>
+Podvin, P., and I. Lecomte (1991). Finite difference computation of traveltimes in very contrasted velocity models: A massively parallel approach and its associated tools, Geophys. J. Int. 105, no. 1, 271–284, doi: 10.1111/j.1365-246X.1991.tb03461.x.
+</p>
+<p>
+Rubinstein, J. L., and G. C. Beroza (2007). Full waveform earthquake location: Application to seismic streaks on the Calaveras fault, California, J. Geophys. Res. 112, B05303, doi: 10.1029/2006JB004463.
+</p>
+<p>
+Sen, A. T., S. Cesca, M. Bischoff, T. Meier, and T. Dahm (2012). Full Moment Tensor Inversion and Rupture Modelling of Mining Induced Seismicity, in EGU General Assembly Conference Abstracts, Vol. 14.
+</p>
+<p>
+Wang, R. (1999). A simple orthonormalization method for stable and efficient computation of Green’s function, Bull. Seismol. Soc. Am. 89, no. 3, 733–741.
+</p>
+<p>
+Wassermann, J. (1997). Locating the sources of volcanic explosions and volcanic tremor at Stromboli volcano (Italy) using beam-forming on diffraction hyperboloids, Phys. Earth Planet. In. 10, 271–281.
+</p>
+<p>
+Withers, M., R. Aster, C. Young, J. Beiriger, M. Harris, S. Moore, and J. Trujillo (1998). A comparison of select trigger algorithms for automated global seismic phase and event detection, Bull. Seismol. Soc. Am. 88, no. 1, 95–106.
+</p>
+<p>
+Withers, M., R. Aster, and C. Young (1999). An automated local and regional seismic event detection and location system using waveform correlation, Bull. Seismol. Soc. Am. 89, no. 3, 657–669.
+</p>
+
+
+  </div>
+</body>

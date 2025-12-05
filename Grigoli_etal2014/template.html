@@ -1,0 +1,496 @@
+<head>
+  <!-- ─── 基本メタデータ ──────────────────────────────── -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Automated seismic event location by waveform coherence analysis</title>
+  <meta name="description" content="Automated seismic event location by waveform coherence analysis">
+
+  <!-- ─── フォント（欧文：Inter／和文：Noto Serif JP） ───────── -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Serif+JP:wght@400;700&display=swap"
+    rel="stylesheet">
+
+  <!-- MathJax v3 -->
+  <script async
+          src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
+          id="MathJax-script">
+  </script>
+  <!-- ─── スタイル ─────────────────────────────────── -->
+  <style>
+    :root {
+      --font-sans: 'Inter', sans-serif;
+      --font-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', '游明朝', serif;
+      --accent: #3273dc;
+      --bg:     #ffffff;
+      --fg:     #1c1c1e;
+      --fg-sub: #555;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --fg: #e5e5e7;
+        --fg-sub: #9a9aa0;
+      }
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-serif);
+      line-height: 1.7;        /* 読みやすい行間 */
+      -webkit-font-smoothing: antialiased;
+      text-align: left;        /* 全体を左揃え */
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      margin-top: 2rem;
+      margin-bottom: 0.8rem;
+      line-height: 1.3;
+      text-align: left;        /* 見出しも左揃え */
+    }
+    h1 { font-size: 2.2rem; }
+    h2 { font-size: 1.75rem; }
+    h3 { font-size: 1.45rem; }
+
+    /* ★ 段落と箇条書きの余白を少し詰める＆左揃え固定 */
+    p, li {
+      font-size: 1rem;
+      margin: 0 0 0.7rem;      /* 以前より小さめの余白 */
+      text-align: left;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover, a:focus {
+      text-decoration: underline;
+    }
+
+    code, pre {
+      font-family: 'SFMono-Regular', Consolas, 'Roboto Mono', monospace;
+      font-size: 0.95rem;
+      background: rgba(0,0,0,0.06);
+      border-radius: 4px;
+      padding: 0.15em 0.35em;
+    }
+    pre {
+      padding: 1em;
+      overflow-x: auto;
+    }
+
+    /* ★ 図は中央寄せ・画像も中央に */
+    figure {
+      margin: 1.5rem auto;     /* 上下の余白＋左右自動で中央配置 */
+      text-align: center;      /* キャプションも中央揃え */
+    }
+    figure img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;          /* 画像本体を中央に */
+    }
+    figcaption {
+      font-size: 0.9rem;
+      color: var(--fg-sub);
+      margin-top: 0.4rem;
+    }
+
+    /* コンテナはそのまま中央レイアウト */
+    .container {
+      max-width: 100ch;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+<h1>Automated seismic event location by waveform coherence analysis</h1>
+
+<p>Francesco Grigoli,1 Simone Cesca,1,2 Ortensia Amoroso,3,4 Antonio Emolo,3 Aldo Zollo3
+and Torsten Dahm1,2</p>
+<h2>SUMMARY</h2>
+<p>
+微小地震モニタリング作業や局所・広域の地震モニタリングにおいて，地震イベントの自動震源決定は極めて重要な課題である。微小地震記録は一般に低い信号対雑音比で特徴づけられるため，自動震源決定手法には雑音に対するロバスト性と十分な精度が求められる。標準的な自動震源決定処理の多くは，P波およびS波初動の自動ピッキング・同定・対応付け，ならびに対象とする地震位相の理論到達時刻と観測到達時刻との残差の最小化に基づいている。現在の手法ではP波初動は高精度にピックできるものの，S波初動の自動ピッキングはいまだ問題を抱えており，とくにP波コーダがS波初動と重なる場合に顕著である。本論文では，複数観測点における短時間平均／長時間平均 (short-term-average/long-term-average; STA/LTA) トレースを観測データとして用いる，ピッキングを必要としない地震震源決定手法を提案する。P位相に対しては鉛直エネルギー関数のSTA/LTAトレースを用い，S位相に対しては主成分分析手法を用いて得られる第2の特性関数のSTA/LTAトレースを用いる。地震イベントを位置決定するため，我々は考え得る震源位置と発生時刻の空間を走査し，PおよびS両位相に対する理論到達時刻面に沿ってSTA/LTAトレースをスタックする。この手順を3次元グリッド上で反復することにより，その絶対最大値が地震イベントの空間座標に対応する多次元行列を得る。南イタリアのカンパニア＝ルカニア地域において，開口約150 kmの地震観測網（Irpinia Seismic Network）を用いた予備的な適用を行った。我々は，マグニチュード範囲 \(1.1 < M_L < 2.7\)，震源深さ \(< 20\ \mathrm{km}\) の地殻内地震196個の震源決定を行った。これらのうちの一部の震源位置については，ダブルディファレンス手法を用いて精緻化された高精度な手作業による震源決定と比較した。我々の結果は手作業による震源決定と良好に一致することを示している。さらに，本手法は雑音に対してロバストであり，P波およびS波初動の自動ピッキングに基づく古典的な震源決定手法よりも良好な性能を示す。
+</p>
+<h2>INTRODUCTION</h2>
+
+<p>
+地震イベントの自動震源決定は，早期警報システムから微小地震モニタリングに至るまで，現在ではほとんどの地震学的応用において一般的な作業となっている。自動震源決定ツールの需要は，高密度地震観測網の増加と，処理すべきデータセットの大型化に伴い高まっている。地域地震観測網によって記録された地震イベントの場合に典型的であるように，多くのデータセットは強く地震雑音に汚染されうるため，自動震源決定手法には雑音に対するロバスト性が求められる。標準的な自動震源決定処理は，主な地震位相（通常は P 波と S 波）の自動ピッキングと同定に基づいている。これらの手法の多くは，主な地震位相の理論到達時刻と観測到達時刻との残差を反復的に最小化する Geiger (1910) アルゴリズムの改良版である。P 波および S 波位相の自動ピッキングと同定のために，多くのアルゴリズムが提案されており，その一例が Filterpicker アルゴリズムである (Lomax et al. 2012; Vassallo et al. 2012)。現在の技術では P 波初動は高精度にピックできる一方で，S 波初動の自動ピッキングはいまだ困難な課題である。通常，S 波は地震記録の水平成分上で，先行する P 波に対する信号の振幅と周波数の変化を通じて同定される (Amoroso et al. 2012a)。しかしながら，局所的なイベントにおいては，P 波コーダが S 波初動と重なる場合があり，S 位相の信頼できるピッキングが問題となりうる。別の種類の S ピッカーでは，三成分地震記録の偏波解析に基づく特性関数が用いられる (Cichowicz 1993; Diehl et al. 2009; Amoroso et al. 2012a)。しかし，自動ピッカーの性能は雑音の多いデータでは制限され，そのような場合にはピッキングおよび位相同定が困難となりうる。微小地震モニタリング応用，とくに石油・ガス分野における応用への関心の高まりは，反射法地震探査で用いられるマイグレーション手法に類似した，自動地震イベント震源決定のための代替的手法の近年の発展につながっている。これらの手法は，地震波形の遅延・重ね合わせの概念に基づいており，事前の位相ピッキングや位相同定を必要としない。これらの手法の中でも，Kao & Shan (2004, 2007) によって開発された Source Scanning Algorithm (SSA) は，地震トレモルを局在化するために輝度関数を用いる。この輝度関数は，異なる観測点で記録された正規化地震記録の絶対振幅をスタックすることで得られる。これと類似した手法として，最初の P 波到達時刻における包絡線のスタッキングに基づくアプローチが Baker et al. (2005) によって導入され，南カリフォルニアにおけるリアルタイム地震モニタリングに対して試験された。Gharti et al. (2010) は，地震記録をレイ座標に回転し，包絡線を計算し，最終的に P 波および S 波到達時刻に沿ってスタッキングを行う手法を提案した。短時間平均／長時間平均 (short-term-average/long-term-average; STA/LTA) トレースを地震イベントの震源決定に用いる手法は，Withers et al. (1999) によって初めて導入された。彼らは地域スケールで地震イベントを位置決定するための，相関に基づく手法を提案した。Withers et al. (1999) によって開発されたアプローチでは，処理された波形は理論走時エンベロープと相関され，その後，最高相関値（すなわち地震イベントの時空間座標）を見つけるためにグリッドサーチが行われる。Grigoli et al. (2013) と Drew et al. (2013) は，採掘および火山環境における微小地震イベントの震源決定において，P 波および S 波初動時刻に沿った STA/LTA トレースのスタッキングを用いた。これらのマイグレーションベースの手法はいずれも位相ピッキングや位相同定を必要とせず，合成地震記録を計算することなく波形情報を活用する (Kao & Shan 2007)。
+</p>
+
+<p>
+本論文では，Grigoli et al. (2013) によって導入されたアプローチを改良し，S 波初動のピックが困難な場合により安定となる手法を提示する。このアプローチでは，従来の特性関数（水平エネルギートレース）よりも S 波に対して高感度な新しい特性関数を用いる。この新しい特性関数は，P 波コーダが S 波初動と重なる場合（すなわち P 位相と S 位相が十分に分離していない場合）であっても，その性能を維持する。この関数の主な利点はロバスト性にあり，雑音の多いデータであっても S 波到達に対応する明瞭なピックを示すことである。その性能を評価するため，我々は実データを用いてテストを行い，S 位相を識別する能力を従来の特性関数と比較する。最後に，我々は南イタリアのカンパニア＝ルカニア地域における地域地震観測網のデータセットへの適用を通じて，改良された震源決定手法を実証する。このデータセットは，マグニチュード \(M_L\) が 1.2 から 2.7 の範囲にある 196 個の微小地震イベントから構成される。我々の震源決定結果は，別の自動震源決定手法から得られた結果および手作業による震源決定結果と比較される。
+</p>
+<h2>METHODOLOGY</h2>
+<h3>Characteristic functions</h3>
+
+<p>
+震源決定プロセスの最初のステップは，特性関数の計算である。特性関数は，一般に各観測点ごとに，バックグラウンド雑音に対する目的信号のエネルギー，周波数成分，偏波状態，その他の特徴の変化に感度を持つことが望ましい (Lomax et al. 2012)。ここでは，最初の P 波位相到達に感度を持つ特性関数と，最初の S 波位相到達に感度を持つ特性関数の 2 種類を計算する。三成分地震記録は離散時間系列として扱うことができるので，東成分を \(x(j)\)，北成分を \(y(j)\)，鉛直成分を \(z(j)\) と表す。整数値 \(j = 1,\dots,n_{\text{samples}}\) は系列の時間インデックスであり，\(n_{\text{samples}}\) はトレースの最終サンプルである。Grigoli et al. (2013) によって提案されたのと同じアプローチに従い，P 波用特性関数 \(CF^P\) を地震記録鉛直成分のエネルギーとして次のように定義する。
+</p>
+
+<p>
+$$
+CF^P(j) = z(j)^2, \quad (1)
+$$
+</p>
+
+<p>
+ここで \(z(j)\) は鉛直成分の地震記録である。S 波用特性関数 \(CF^S\) を計算するため，まず両水平成分の解析信号を次のように定義する。
+</p>
+
+<p>
+$$
+X(j) = x(j) + i\,H\{x(j)\}, \quad (2)
+$$
+</p>
+
+<p>
+$$
+Y(j) = y(j) + i\,H\{y(j)\}, \quad (3)
+$$
+</p>
+
+<p>
+ここで \(H\) は Hilbert 変換，\(i^2 = -1\) である。次に，Vidale (1986) に従い，瞬時共分散行列 \(\mathbf{Q}(j)\) を
+</p>
+
+<p>
+$$
+\mathbf{Q}(j) =
+\begin{pmatrix}
+X(j)\,\hat{X}(j) & X(j)\,\hat{Y}(j) \\
+Y(j)\,\hat{X}(j) & Y(j)\,\hat{Y}(j)
+\end{pmatrix},
+\quad (4)
+$$
+</p>
+
+<p>
+と計算する。ここでハット \(\hat{}\) は複素共役を表す。行列 \(\mathbf{Q}(j)\) は Hermite 行列であるため，各サンプル \(j\) ごとに 2 つの実数正の固有値 \(\lambda_1\) と \(\lambda_2\)（\(\lambda_1 \ge \lambda_2\)）を持つ。局所および極近地震スケールでは，入射 S 波がほぼ鉛直であるという保証はない。そのような場合には，三成分記録を用いて瞬時共分散行列を計算することで，よりよい結果が得られることがある (Rowe et al. 2002)。しかし本研究では，水平成分のみに基づく共分散行列を用いることでよりよい結果が得られた。S 波用特性関数は，次のように定義する。
+</p>
+
+<p>
+$$
+CF^S(j) = \lambda_1(j)^2 + \epsilon, \quad (5)
+$$
+</p>
+
+<p>
+ここで \(\epsilon\) 項は，\(\lambda_1(j)\) が 0 に近づく場合に STA/LTA トレースの計算に関連する数値的問題を回避するために導入された小さな正の数である。最後に，\(CF^P\) および \(CF^S\) の特性関数を用いて別々に STA/LTA トレースを計算する。Allen (1978, 1982) による元々の STA/LTA アルゴリズムは，ここでは逐次型アルゴリズムを採用することで修正されており，これによりメモリ要求が低減され，信号が存在しない場合には標準的な STA/LTA よりも滑らかな結果が得られる (Withers et al. 1998)。短時間窓および長時間窓のサンプル数をそれぞれ \(n_s\) と \(n_l\) とすると，逐次型 STA/LTA アルゴリズムは次の式で表される。
+</p>
+
+<p>
+$$
+STA(j) = K_s\,CF(j) + (1 - K_s)\,STA(j-1), \quad (6)
+$$
+</p>
+
+<p>
+$$
+LTA(j) = K_l\,CF(j - n_s - 1) + (1 - K_l)\,LTA(j-1), \quad (7)
+$$
+</p>
+
+<p>
+ここでインデックス \(j\) は \(h = n_s + n_l\) から特性関数の最終サンプル \(n_{\text{samples}}\) までの範囲をとる。Withers et al. (1999) に従い，減衰定数 \(K_s\) および \(K_l\) はそれぞれ \(1/n_s\) および \(1/n_l\) に設定される。STA および LTA 関数の式は，時間領域における 2 つの 1 次低域通過フィルタを表しており，それぞれのフィルタ定数は \(K_s\) および \(K_l\) である (Baer &amp; Kradolfer 1987)。最後に，STA/LTA トレースは次のように計算される。
+</p>
+
+<p>
+$$
+W^P(j) = \frac{STA^P(j)}{LTA^P(j)}, \quad (8)
+$$
+</p>
+
+<p>
+$$
+W^S(j) = \frac{STA^S(j)}{LTA^S(j)}, \quad (9)
+$$
+</p>
+
+<p>
+ここで \(W^P\) および \(W^S\) は，それぞれ P 波および S 波用特性関数に対する STA/LTA トレースを表す。スタッキングの際に震源近傍の観測点が支配的になることを避け，また P と S の寄与をバランスさせるためには，STA/LTA トレースの正規化が必要となる。
+</p>
+
+<h3>Location process</h3>
+
+<p>
+観測網の全ての地震観測点における，P 波および S 波の特性関数に対応する STA/LTA トレースを，波形に基づく震源決定プロセスの入力データとして用いる。ここでは Grigoli et al. (2013) によって導入された波形スタッキングによる震源決定プロセスを記述する。地震イベントが \(N\) 個の三成分地震観測点によって記録されたと仮定する。イベントを位置決定するために，まず震源域全体を含む 3 次元直交座標グリッド空間を定義する。\(x\)，\(y\)，\(z\) 方向にそれぞれ \(n_x\)，\(n_y\)，\(n_z\) 個のグリッド点を持つグリッドについて，次のように書ける。
+</p>
+
+<p>
+$$
+x(l) = x_{ref} + l\delta x \ \text{with}\ l = 0,1,\ldots,n_x, \quad (10)
+$$
+</p>
+
+<p>
+$$
+y(m) = y_{ref} + m\delta y \ \text{with}\ m = 0,1,\ldots,n_y, \quad (11)
+$$
+</p>
+
+<p>
+$$
+z(n) = z_{ref} + n\delta z \ \text{with}\ n = 0,1,\ldots,n_z, \quad (12)
+$$
+</p>
+
+<p>
+ここで \(\delta x\)，\(\delta y\)，\(\delta z\) はそれぞれ \(x\)，\(y\)，\(z\) 方向（それぞれ東，北，鉛直に対応する）に沿ったグリッド間隔であり，\(x_{ref}\)，\(y_{ref}\)，\(z_{ref}\) は参照点の直交座標である。各グリッド点は候補震源位置を表す。各候補震源位置について，記録観測網内の全ての \(N\) 観測点における最初の P 波および S 波初動の理論到達時刻 \(\tau_k^p(x,y,z)\) と \(\tau_k^s(x,y,z)\) を計算する（\(k\) は観測点インデックスである）。次に \(\tau_{\min}\) および \(\tau_{\max}\) を次のように定義する。
+</p>
+
+<p>
+$$
+\tau_{\min}(l,m,n) = \min\left(\{\tau_k^p(l,m,n)\}_{k=1}^{N}\right), \quad (13)
+$$
+</p>
+
+<p>
+$$
+\tau_{\max}(l,m,n) = \max\left(\{\tau_k^s(l,m,n)\}_{k=1}^{N}\right), \quad (14)
+$$
+</p>
+
+<p>
+これらは観測網における最小の P 波到達時刻と最大の S 波到達時刻を表す。前式を用いて，\(T_k^p(l,m,n)\) および \(T_k^s(l,m,n)\) を導入する。
+</p>
+
+<p>
+$$
+T_k^p(l,m,n) = \tau_k^p(l,m,n) - \tau_{\min}(l,m,n), \quad (15)
+$$
+</p>
+
+<p>
+$$
+T_k^s(l,m,n) = \tau_k^s(l,m,n) - \tau_{\min}(l,m,n), \quad (16)
+$$
+</p>
+
+<p>
+\(T_k(l,m,n)\) は，\(\tau_{\min}\) を基準とした観測点 \(k\) における P 波および S 波初動の計算到達時刻である。記録波形のサンプリング間隔 \(\delta t\) を考慮し，前式を次のように離散化できる。
+</p>
+
+<p>
+$$
+\Delta T_k^p(l,m,n) = \mathrm{round}\left(\frac{T_k^p(l,m,n)}{\delta t}\right), \quad (17)
+$$
+</p>
+
+<p>
+$$
+\Delta T_k^s(l,m,n) = \mathrm{round}\left(\frac{T_k^s(l,m,n)}{\delta t}\right), \quad (18)
+$$
+</p>
+
+<p>
+式 (17) および (18) を用いることで，各グリッド点と時刻サンプルにおけるコヒーレンス関数 \(C^p\) と \(C^s\) を次式で評価できる。
+</p>
+
+<p>
+$$
+C^p(l,m,n,j) = \sum_{k=1}^{N} W_k^P\!\left[j + \Delta T_k^P(x,y,z)\right], \quad (19)
+$$
+</p>
+
+<p>
+$$
+C^s(l,m,n,j) = \sum_{k=1}^{N} W_k^S\!\left[j + \Delta T_k^S(x,y,z)\right], \quad (20)
+$$
+</p>
+
+<p>
+ここで \(W_k^P\) は \(k\) 番目の観測点に対応する P 波特性関数の正規化 STA/LTA であり，同様に \(W_k^S\) は \(k\) 番目の観測点に対応する S 波特性関数の正規化 STA/LTA である。Kao &amp; Shan (2004) によれば，より滑らかな結果を得るために（例えば速度モデルが十分に分かっていない場合など），\(\Delta T_k^P\)（または \(\Delta T_k^S\)）を中心とする選択した窓内の全サンプルをスタックするように手法を修正できる。コヒーレンス行列は最終的に次のように定義される。
+</p>
+
+<p>
+$$
+C(l,m,n,j) = \frac{\sqrt{C^p(l,m,n,j)\,C^s(l,m,n,j)}}{N}. \quad (21)
+$$
+</p>
+
+<p>
+前式から明らかなように，\(C(l,m,n,j)\) は有界関数であり，理論的な限界は 0（コヒーレンスなし）と 1（P 波および S 波初動の両方に対して完全なコヒーレンス）である。位置決定は次の行列の最大値を取ることで得られる。
+</p>
+
+<p>
+$$
+C(\hat{l},\hat{m},\hat{n},\hat{j}) = \max\{C(l,m,n,j)\}, \quad (22)
+$$
+</p>
+
+<p>
+最後に，地震イベントの座標は \((\hat{x},\hat{y},\hat{z}) = (x(\hat{l}),y(\hat{m}),z(\hat{n}))\) であり，その発生時刻 \(\hat{t}\) は次式で求められる。
+</p>
+
+<p>
+$$
+\hat{t} = \hat{j}\delta t - \tau_{\min}(\hat{l},\hat{m},\hat{n}). \quad (23)
+$$
+</p>
+
+<p>
+不確かさを推定するために，我々は Grigoli et al. (2013) によって提案されたアプローチに従い，STA/LTA トレースのパラメータを摂動させて同一イベントを複数回処理した後の震源位置分布に基づく手法を用いる。位置決定の不確かさは，STA/LTA パラメータ（すなわち長時間窓および短時間窓の長さ）を摂動させ，各イベントを複数回再位置決定することで推定する。得られた位置分布から，コヒーレンス値を重みとして用いた加重平均と加重共分散行列を計算する。加重平均は震源位置の最良推定値を与え，一方で不確かさに関する情報は
+</p>
+
+<h2>APPLICATION TO THE ISNET DATA</h2>
+
+<p>
+1980年11月23日，Ms 6.9 の地震が Irpinia 地域（南イタリア）を襲い，ほぼ3000人が死亡し，1万人以上が負傷した。主震発生から20年以上が経過した後も，当該地域では継続的な背景地震活動が見られ，ローカルマグニチュード \(M_L\) が最大 5.4 に達する中規模イベントも含まれる (Ameri et al. 2011; De Matteis et al. 2012)。この地域の活断層システムを研究するため，また同地域の人口密度が高いことから早期警報目的のために，高密度地震観測網 Irpinia Seismic Network (ISNet) が展開された (Iannacone et al. 2010)。この観測網は2005年に運用を開始し，現時点では約 \(100\ \mathrm{km} \times 70\ \mathrm{km}\) の領域に配置された 28 台の短周期（1 Hz）観測点と 5 台の広帯域（0.25–50 Hz）観測点から構成され，平均観測点間距離は約 15 km である (Fig. 1)。各観測点には三成分速度センサーと三成分強震加速度計が装備されている (Weber et al. 2007)。2008–2012 年の期間に，ISNet はローカルマグニチュードが最大 \(M_L\) 3.4 の in-network イベントを約 1200 個記録した (Stabile et al. 2012)。本研究では，2008 年 2 月から 2010 年 3 月の間に発生し，\(M_L\) が 1.1 から 2.7 の範囲にあり，少なくとも 8 観測点で検出された 196 個の微小地震イベントを対象とする。最後の条件は，波形スタッキングに基づく震源決定手法が多数の観測点で動作するよう設計されているために必要である。この適用では速度センサーのみを使用した。全ての波形は 125 Hz のサンプリング周波数を持ち，1–25 Hz の周波数帯でバンドパスフィルタ処理を行った。新しいアプローチの性能を示すために，我々はまず Fig. 1 に示す 3 つの選択した地震イベントについて，水平エネルギートレースの STA/LTA と，新しい特性関数の STA/LTA とを比較する (Figs 2, 3 and 4)。Figs 2, 3 and 4 の STA/LTA トレースは，短時間窓長 0.7 s，長時間窓長 1.0 s を用いて計算した。これらの図から明らかなように，主固有値に基づく特性関数の STA/LTA（緑線）は，全ての場合で S 位相に対応する明瞭なピックを示す一方，水平エネルギー特性関数の STA/LTA（赤線）は一般により雑音が多く失敗しやすく，場合によっては P 位相でのピックを示す。本結果は，P 位相には鉛直エネルギーの STA/LTA を，S 位相には主固有値特性関数の STA/LTA を用いて地震イベントを位置決定するという我々の選択を支持する。我々は，サイズ \(102 \times 102 \times 36\ \mathrm{km}^3\)，グリッド間隔 0.5 km のグリッド内での直接探索により地震イベントを位置決定した。P および S の走時を計算するために，Irpinia 地域での走時トモグラフィにより得られた 3 次元速度モデル（Fig. 5）(Amoroso et al. 2012b; Matrullo et al. 2013) に対して，Podvin &amp; Lecomte (1991) によって開発された有限差分コードを使用した。Fig. 6 は，Fig. 1 に示した 3 つの選択した地震イベントについて，\(M_L\) 1.1 (Fig. 6c) から 2.7 (Fig. 6a) の範囲にあるコヒーレンス行列を示す。これらのコヒーレンス行列は，手作業によるピッキングで得られた震源位置から 2 グリッド点（すなわち 1 km）以内に局在する明瞭な絶対最大値を示す。より小さなマグニチュードのイベントに対応するコヒーレンス行列 (Fig. 6c) は，スタッキングに用いられた観測点数が少ないため，深さ方向により大きな広がりを示す。我々の結果の品質を検証するため，55 個のイベントの震源位置を，手作業による震源決定手続きから得られた結果と比較した (De Matteis et al. 2012; Stabile et al. 2012)。全ての手作業による震源決定は，非線形グローバルアプローチ（NonLinLoc; Lomax 2008）を用いて実施され，その後これらの位置はダブルディファレンス手法（HypoDD, Waldhauser &amp; Ellsworth 2000）を適用することで精緻化された。この第2段階により，モデル化されていない速度構造に起因する位置決定誤差を低減できる (Stabile et al. 2012)。さらに我々は，Satriano et al. (2008) によって開発された RTLOC（Real Time LOCation）アルゴリズムに基づく標準的な位置決定手法と，本手法の性能を比較した。我々の位置決定結果，自動ピッキングにより得られた結果，および参照解との比較を Fig. 7 に示す。我々のアプローチのより良い性能は Fig. 8 のプロットから容易に確認できる。我々のアプローチで得られた全ての位置（青の棒／線）は手作業による位置から 4.5 km 以内にある一方，自動ピッキングに基づく標準的な自動手法で得られた位置（赤の棒／線）はより大きな誤差（最大 31 km）を受けている。我々のアプローチを用いると 90% 以上のイベントが参照位置から 3.5 km 以内に位置決定されるのに対し，自動ピッキングによる結果では参照位置から 6.5 km の距離となる。我々のアプローチにより達成されたより良い結果は，震央および深さ推定の両方で確認される。我々は 196 個の地震イベントの位置決定を行い（そのうち 55 個は前述のように利用可能な手作業解と比較した），地震活動とテクトニクス構造との間に良好な一致が見られることを示した。実際，Fig. 9 から明らかなように，大部分の地震イベントは地域の主要な震源性構造（赤線）に囲まれた領域内に位置している。位置決定結果と関連する不確かさは Supporting Information に含まれる Table 1 に要約されている。不確かさは，STA 窓長を 0.56–0.96 s の範囲でランダムに 20 回摂動させ，LTA 窓長を STA の 1.5 倍とすることで推定した。
+</p>
+
+<figure>
+  <img src="figure_1.jpg" alt="Figure 1">
+  <figcaption>図1</figcaption>
+</figure>
+<figure>
+  <img src="figure_2.jpg" alt="Figure 2">
+  <figcaption>図2</figcaption>
+</figure>
+<figure>
+  <img src="figure_3.jpg" alt="Figure 3">
+  <figcaption>図3</figcaption>
+</figure>
+<figure>
+  <img src="figure_4.jpg" alt="Figure 4">
+  <figcaption>図4</figcaption>
+</figure>
+<figure>
+  <img src="figure_5.jpg" alt="Figure 5">
+  <figcaption>図5</figcaption>
+</figure>
+<figure>
+  <img src="figure_6.jpg" alt="Figure 6">
+  <figcaption>図6</figcaption>
+</figure>
+<figure>
+  <img src="figure_7.jpg" alt="Figure 7">
+  <figcaption>図7</figcaption>
+</figure>
+<figure>
+  <img src="figure_8.jpg" alt="Figure 8">
+  <figcaption>図8</figcaption>
+</figure>
+<figure>
+  <img src="figure_9.jpg" alt="Figure 9">
+  <figcaption>図9</figcaption>
+</figure>
+
+<table>
+  <img src="Table_1.jpg" alt="Table 1">
+  <figcaption>Table 1</figcaption>
+</table>
+
+<h2>DISCUSSION AND CONCLUSIONS</h2>
+
+<p>
+我々は，Grigoli et al. (2013) によって導入された地震イベントの震源決定手法を改良した。同手法では S 波用特性関数は水平エネルギートレースに基づいている。この自動手法は，Campania-Lucania 地域の走時トモグラフィにより得られた 3 次元速度モデル (Amoroso et al. 2012b; Matrullo et al. 2013) を考慮して地殻内地震を位置決定するために，地域地震観測網へ初めて適用された。我々が扱う地震記録は，S 波初動に重なる強い P 波コーダを伴う雑音の多い記録であるため，このアプローチは問題となる。このような場合には，S 波に対してより高感度な特性関数を定義する必要がある。本研究では，水平成分地震記録の偏波解析に基づく特性関数を用いた。Grigoli et al. (2013) はこの波形に基づく震源決定アプローチを合成データで広範にテストしているため，本研究では新しい特性関数を実データに対して直接テストする。対象地域の複雑な地質により，我々が本手法の検証に用いた地震信号は，S 波初動に重なる強い P 波コーダを伴っている。標準的な特性関数はしばしば S 波初動の正しい同定に失敗する。P 波コーダは線形偏波していないため，主固有値特性関数の STA/LTA は S 波に対してより敏感となり，震源決定プロセスにおいてより良い性能につながる。新しい特性関数の使用により，我々の波形スタッキングによる震源決定手法はよりロバストとなり，S 波の同定が困難な場合（P 波コーダと S 位相の重なり，立ち上がりの緩やかな S 波到達，雑音に汚染されたデータなど）であってもより良い性能を示す。STA/LTA の短時間窓および長時間窓の双方の変動範囲は，サンプリング間隔と記録波形の卓越周波数を考慮して経験的に決定する。経験則として，短時間窓の長さは P 波および S 波初動の半周期に対応させるべきであり，長時間窓の長さは短時間窓の 1.5–2 倍とすることができる。地震イベントを位置決定するために，我々はトリガイベントに対応する切り出し地震記録を入力データとして用いる。我々は ISNet により記録された 196 個の地震イベントを位置決定し，そのうち 55 個のサブセットを，複数の研究により得られた手作業による震源決定結果と比較した (DeMatteis et al. 2012; Stabile et al. 2012)。我々のアプローチは標準的な自動震源決定手法よりも良好な性能を示す。我々は 90% 以上のイベントを参照位置から 3.5 km 以内に位置決定したのに対し，自動ピッキングに基づく震源決定手順では参照位置から 6.5 km の距離となった。震源決定の改善は，深さ推定に関してより顕著である (Fig. 7)。この結果は，我々のアプローチとは異なり，自動ピッキングアルゴリズムが S 位相のピッキングに失敗するか，あるいはより少ない数の S ピックを用いるという事実に依存している。最後に，我々は 196 個の地震イベントから成るより大きなデータセットの位置決定にも成功した。我々の位置決定結果は，当該地域の主要断層によって区切られた体積内に分布する。不確かさは解の品質と安定性に関する情報を与える（すなわち，不確かさが大きいほど解は不安定である）。結果の品質はスタッキング処理に用いられた観測点数とも関連しており，これは Fig. 6 に示されている。しかし，不確かさが取りうる最小値は採用したグリッド間隔によって制約される。このため，本アプローチは（例えばダブルディファレンス法のような）高精度な位置を得るために設計されたものではないことに注意することが重要である。我々の目的は，大量のデータを処理するための，ピッキングを必要とせず，雑音にロバストで，完全に自動化された震源決定手法の開発であった。我々のアプローチは自動ピッキングに基づく標準的手法より良好な性能を示すものの，手作業による震源決定手順から得られる結果が最も信頼性が高い。他の波形に基づく震源決定手法と同様に，我々のアプローチは計算負荷が高く，到達時刻の反復逆解析に基づく手法よりも震源決定処理に多くの計算時間を要する。このような震源決定アプローチの利用は，大量のデータを完全に自動化された形で処理（または再処理）するうえで有用である。震源決定精度はグリッド間隔の選択と速度モデルに関する知識の双方に依存する。最適なグリッド間隔を見いだすためには，より多くのグリッド点（細かいグリッド）が地震イベントの位置決定に必要な計算時間を増加させることを考慮すべきである。もし \(T_{stack}\) が 1 グリッド点におけるトレーススタッキングに必要な計算時間であるなら，フルグリッドに対する総計算時間は \(T_{stack}(n_x n_y n_z)\) となり，ここで \(n_x\)，\(n_y\)，\(n_z\) はそれぞれ \(x\)，\(y\)，\(z\) 方向に沿ったグリッド点の総数である。しかし，並列プログラミング技術をマルチコアのワークステーションまたはクラスタと組み合わせて用いることで，計算時間は大幅に削減できる。我々の適用に関して言えば，誤差推定を伴わない単一の位置決定は，12 コアの Intel Xeon ワークステーション（各コアは 2.4 MHz のクロック周波数）と 96 GB の RAM を用いて 1 分未満である。我々の Python 製位置決定モジュール LOKI (LOcation of seismic events trough travetlime stacKIng) は，さまざまなデータ形式を読み込むために OBSPY ライブラリ (Beyreuther et al. 2010) を利用しており，オープンソースであり，プロジェクト MINE のウェブページ http://mine.zmaw.de において要請に応じて自由に入手可能である。
+</p>
+
+<h2>References</h2>
+
+<p>
+Allen, R., 1978. Automatic earthquake recognition and timing from single traces, Bull. seism. Soc. Am., 68, 1521–1532.
+</p>
+<p>
+Allen, R., 1982. Automatic phase pickers: their present use and future prospects, Bull. seism. Soc. Am., 72, S225–S242.
+</p>
+<p>
+Ameri, G., Emolo, A., Pacor, F. & Gallovic, F., 2011. Ground-motion simulations for the 1980M6.9 Irpinia earthquake (southern Italy) and scenario events, Bull. seism. Soc. Am., 101, 1136–1151.
+</p>
+<p>
+Amoroso, O., Maercklin, N. & Zollo, A., 2012a. S-wave identification by polarization filtering and waveform coherence analyses, Bull. seism. Soc. Am., 102, 854–861.
+</p>
+<p>
+Amoroso, O., Zollo, A. & Virieux, J., 2012b. 3D seismic imaging of an active, normal fault zone in southern Apennines (Italy): clues on fluid driven microearthquake fracturing, Abstract S31C-07, Presented at 2012 Fall Meeting, AGU, San Francisco, Calif., 3–7 December.
+</p>
+<p>
+Baer, M. & Kradolfer, U., 1987. An automatic phase picker for local and teleseismic events, Bull. seism. Soc. Am., 77, 1437–1445.
+</p>
+<p>
+Baker, T., Granat, R. & Clayton, R.W., 2005. Real-time earthquake location using Kirchhoff reconstruction, Bull. seism. Soc. Am., 95, 699–707.
+</p>
+<p>
+Beyreuther, M., Barsch, R., Krischer, L., Megies, T., Behr, Y. & Wassermann, J., 2010. ObsPy: a Python toolbox for seismology, Seism. Res. Lett., 81, 530.
+</p>
+<p>
+Cichowicz, A., 1993. An automatic S-phase picker, Bull. seism. Soc. Am., 83, 180–189.
+</p>
+<p>
+De Matteis, R., Matrullo, E., Rivera, L., Stabile, T.A., Pasquale, G. & Zollo, A., 2012. Fault delineation and regional stress direction from the analysis of background microseismicity in the southern Apennines, Italy, Bull. seism. Soc. Am., 102, 1899–1907.
+</p>
+<p>
+Diehl, T., Deichmann, N., Kissling, E. & Husen, S., 2009. Automatic S-wave picker for local earthquake tomography, Bull. seism. Soc. Am., 99, 1906–1920.
+</p>
+<p>
+Drew, J., White, R.S., Tilmann, F. & Tarasewicz, J., 2013. Coalescence microseismic mapping, Geophys. J. Int., 195(3), 1773–1785.
+</p>
+<p>
+Geiger, L., 1910. Determination of seismic centres, Nachrichten von der Koniglicher Gesellschaft der Wissenschaften zu Gottingen Mathematisch Physikalische Klasse, Universitaet Gottingen, pp. 331–349.
+</p>
+<p>
+Gharti, H.N., Oye, V., Roth, M. & K¨uhn, D., 2010. Automated microearthquake location using envelope stacking and robust global optimization, Geophysics, 75(4), MA27–MA46.
+</p>
+<p>
+Grigoli, F., Cesca, S., Vassallo, M. & Dahm, T., 2013. Automated seismic event location by travel-time stacking: an application to mining induced seismicity, Seism. Res. Lett., 84(4), 666–677.
+</p>
+<p>
+Iannaccone,G. et al., 2010.Aprototype system for earthquake early-warning and alert management in southern Italy, Bull. Earthq. Eng., 8(5), 1105–1129.
+</p>
+<p>
+Kao, H. & Shan, S.J., 2004. The source-scanning algorithm: mapping the distribution of seismic sources in time and space, Geophys. J. Int., 157, 589–594.
+</p>
+<p>
+Kao, H. & Shan, S.J., 2007. Rapid identification of earthquake rupture plane using source-scanning algorithm, Geophys. J. Int., 168, 1011–1020.
+</p>
+<p>
+Lomax, A., 2008. The Nonlinloc Software Guide. ALomax Scientific, Mouans-Sartoux, France.
+</p>
+<p>
+Lomax, A., Satriano, C. & Vassallo, M., 2012. Automatic picker developments and optimization: FilterPicker—a robust, broadband picker for real-time seismic monitoring and earthquake early warning, Seism. Res. Lett., 83(3), 531–540.
+</p>
+<p>
+Matrullo, E., De Matteis, R., Satriano, C., Amoroso, O. & Zollo, A., 2013. An improved 1-D seismic velocity model for seismological studies in the Campania-Lucania region (southern Italy), Geophys. J. Int., 195, 460–473.
+</p>
+<p>
+Podvin, P. & Lecomte, I., 1991. Finite difference computation of traveltimes in very contrasted velocity models: a massively parallel approach and its associated tools, Geophys. J. Int., 105, 271–284.
+</p>
+<p>
+Rowe, C.A., Aster, R.C., Borchers, B. & Young, C.J., 2002. An automatic, adaptive algorithm for refining phase picks in large seismic data sets, Bull. seism. Soc. Am., 92(5), 1660–1674.
+</p>
+<p>
+Satriano, C., Lomax, A. & Zollo, A., 2008. Real-time evolutionary earthquake location for seismic early warning, Bull. seism. Soc. Am., 98, 1482–1494.
+</p>
+<p>
+Stabile, T.A., Satriano, C., Orefice, A., Festa, G.&Zollo, A., 2012. Anatomy of a microearthquake sequence on an active normal fault, Sci. Rep., 2, doi:10.1038/srep00410.
+</p>
+<p>
+Vassallo, M., Satriano, C. & Lomax, A., 2012. Automatic picker developments and optimization: a strategy for improving the performances of automatic phase pickers, Seism. Res. Lett., 83(3), 541–554.
+</p>
+<p>
+Vidale, J.E., 1986. Complex polarization analysis of particle motion, Bull. seism. Soc. Am., 76, 1393–1405.
+</p>
+<p>
+Waldhauser, F. & Ellsworth, W.L., 2000. A double-difference earthquake location algorithm: method and application to the northernHayward Fault, California, Bull. seism. Soc. Am., 90(6), 1353–1368.
+</p>
+<p>
+Weber, E. et al., 2007. An advanced seismic network in the southern Apennines (Italy) for seismicity investigations and experimentation with earthquake early warning, Seism. Res. Lett., 78, 622–634.
+</p>
+<p>
+Withers, M., Aster, R., Young, C., Beiriger, J., Harris, M., Moore, S. & Trujillo, J., 1998. A comparison of select trigger algorithms for automated global seismic phase and event detection, Bull. seism. Soc. Am., 88, 95–106.
+</p>
+<p>
+Withers, M., Aster, R. & Young, C., 1999. An automated local and regional seismic event detection and location system using waveform correlation, Bull. seism. Soc. Am., 89, 657–669.
+</p>
+
+  </div>
+</body>
